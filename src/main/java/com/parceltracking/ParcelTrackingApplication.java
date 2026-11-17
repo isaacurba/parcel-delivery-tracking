@@ -1,4 +1,4 @@
-package com.parceltracking.parcel_tracking;
+package com.parceltracking;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
