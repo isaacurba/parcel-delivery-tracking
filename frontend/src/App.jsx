@@ -1,11 +1,10 @@
+import { RouterProvider } from "react-router"
+import { router } from "./routes/router"
+
 function App() {
-  return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <h1 className="text-4xl font-bold text-white">
-          Parcel Tracking System
-        </h1>
-      </div>
-  )
+
+  return <RouterProvider router={router} />
+
 }
 
-export default App
+export default App;
