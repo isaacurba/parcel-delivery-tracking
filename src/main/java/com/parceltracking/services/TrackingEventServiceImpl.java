@@ -6,6 +6,7 @@ import com.parceltracking.data.models.Shipment;
 import com.parceltracking.data.models.TrackingEvent;
 import com.parceltracking.data.repositories.ShipmentRepository;
 import com.parceltracking.data.repositories.TrackingEventRepository;
+import com.parceltracking.dtos.events.ShipmentStatusUpdatedEvent;
 import com.parceltracking.dtos.request.AddTrackingEventRequest;
 import com.parceltracking.dtos.response.TrackingEventResponse;
 import com.parceltracking.util.Mapper;
@@ -19,10 +20,18 @@ public class TrackingEventServiceImpl implements TrackingEventService {
     private final TrackingEventRepository trackingEventRepository;
     private final ShipmentStatusService shipmentStatusService;
 
-    public TrackingEventServiceImpl(ShipmentRepository shipmentRepository, TrackingEventRepository trackingEventRepository, ShipmentStatusService shipmentStatusService) {
+    private final ShipmentEventProducer shipmentEventProducer;
+
+    public TrackingEventServiceImpl(
+            ShipmentRepository shipmentRepository,
+            TrackingEventRepository trackingEventRepository,
+            ShipmentStatusService shipmentStatusService,
+            ShipmentEventProducer shipmentEventProducer
+    ) {
         this.shipmentRepository = shipmentRepository;
         this.trackingEventRepository = trackingEventRepository;
         this.shipmentStatusService = shipmentStatusService;
+        this.shipmentEventProducer = shipmentEventProducer;
     }
 
     @Override
@@ -42,6 +51,20 @@ public class TrackingEventServiceImpl implements TrackingEventService {
         event.setShipment(shipment);
 
         TrackingEvent savedEvent = trackingEventRepository.save(event);
+
+
+        // kafka saving the event
+        ShipmentStatusUpdatedEvent statusUpdatedEvent =
+                new ShipmentStatusUpdatedEvent(
+                        shipment.getId(),
+                        shipment.getTrackingNumber(),
+                        shipment.getRecipient(),
+                        shipment.getRecipientPhone(),
+                        savedEvent.getStatus(),
+                        savedEvent.getLocation()
+                );
+
+        shipmentEventProducer.publishShipmentStatusUpdated(statusUpdatedEvent);
 
         return Mapper.mapToTrackingEventResponse(savedEvent);
     }
